@@ -66,3 +66,13 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# Local reference projects and archives
+Krpc-main/
+RPC-main/
+rpc_reference/
+Krpc-main.zip
+RPC-main.zip
+Krpc-main(1).zip
+.docx_deps/
+tmp/
