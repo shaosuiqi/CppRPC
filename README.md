@@ -1,15 +1,19 @@
 # CppRPC
 
-CppRPC 是基于 Krpc 的 C++20 RPC 学习与二次开发项目。Day 01 阶段发布包含 CMake 基础工程、工具链验证、原版许可证和中文学习记录。RPC 模块将在完成对应验证后随各阶段公开。
+CppRPC 是基于 Krpc 的 C++20 RPC 学习与二次开发项目。当前发布可构建应用初始化、键值配置和 glog 日志模块。各阶段通过对应构建和测试后发布。 [阶段范围](docs/STAGE.md)
 
-Krpc 原版来源为维护者提供的 `Krpc-main(1).zip`，SHA-256 为 `c0f0231be1abda3ec869f8c164cfe4e018d56a74552d4bc7a2a02a9ded61d6c6`。原始 GPL-3.0 许可证随本仓库保留。 [许可证](LICENSE) · [阶段范围](docs/STAGE.md)
+## 构建和测试
 
-在 Ubuntu 24.04 中使用支持 C++20 的编译器、标准库和 CMake 3.20 以上版本。
+需要支持 C++20 的编译器、CMake 3.20 以上版本及 glog 0.6 以上版本。启用测试时需要 Python 3。在 Ubuntu 24.04 可通过软件包安装 `build-essential`、`cmake`、`libgoogle-glog-dev` 和 `python3`。
 
 ```bash
-cmake -S . -B build/day01 -DCMAKE_BUILD_TYPE=Release
-cmake --build build/day01
-ctest --test-dir build/day01 --output-on-failure
+cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
+cmake --build build/release
+ctest --test-dir build/release --output-on-failure
 ```
 
-该测试验证本阶段的工具链和 Krpc 路由所需的 C++20 标准库接口。 [Day 01 学习记录](docs/learning/Day01_Project_Setup.md)
+配置使用 `key=value` 格式，通过 `-i <config-file>` 传给 `KrpcApplication::Init`。测试覆盖空白、CRLF、长行、配置错误、单例和日志生命周期。 [源码学习笔记](docs/learning/Day02_Application_Config.md)
+
+## 来源与许可证
+
+Krpc 原版来源为维护者提供的 `Krpc-main(1).zip`，SHA-256 为 `c0f0231be1abda3ec869f8c164cfe4e018d56a74552d4bc7a2a02a9ded61d6c6`。保留原版类名与关键接口，初始化、配置以及日志生命周期的适配记录在阶段说明。原始 GPL-3.0 许可证随本仓库保留。glog 通过外部依赖安装，适用 BSD-3-Clause。 [许可证](LICENSE) · [glog 上游](https://github.com/google/glog)

@@ -5,8 +5,24 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+find_package(Threads REQUIRED)
+find_path(GLOG_INCLUDE_DIR glog/logging.h REQUIRED)
+find_library(GLOG_LIBRARY glog REQUIRED)
+
+add_library(krpc_startup STATIC src/Krpcapplication.cc src/Krpcconfig.cc)
+target_include_directories(krpc_startup PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/include")
+target_include_directories(krpc_startup SYSTEM PUBLIC "${GLOG_INCLUDE_DIR}")
+target_link_libraries(krpc_startup PUBLIC Threads::Threads "${GLOG_LIBRARY}")
+
 include(CTest)
 if(BUILD_TESTING)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
     add_executable(cpp20_toolchain_smoke tests/toolchain_smoke.cc)
     add_test(NAME cpp20_toolchain_smoke COMMAND cpp20_toolchain_smoke)
+
+    add_executable(krpc_startup_tests tests/krpc_startup_test.cc)
+    target_link_libraries(krpc_startup_tests PRIVATE krpc_startup)
+    add_test(NAME krpc_startup COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/startup_test.py"
+             $<TARGET_FILE:krpc_startup_tests>)
+    set_tests_properties(krpc_startup PROPERTIES TIMEOUT 30)
 endif()
