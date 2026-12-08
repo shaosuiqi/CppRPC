@@ -14,6 +14,9 @@ target_include_directories(krpc_startup PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/
 target_include_directories(krpc_startup SYSTEM PUBLIC "${GLOG_INCLUDE_DIR}")
 target_link_libraries(krpc_startup PUBLIC Threads::Threads "${GLOG_LIBRARY}")
 
+add_library(krpc_socket STATIC src/KrpcSocket.cc)
+target_include_directories(krpc_socket PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/include")
+
 include(CTest)
 if(BUILD_TESTING)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -25,4 +28,9 @@ if(BUILD_TESTING)
     add_test(NAME krpc_startup COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/startup_test.py"
              $<TARGET_FILE:krpc_startup_tests>)
     set_tests_properties(krpc_startup PROPERTIES TIMEOUT 30)
+
+    add_executable(krpc_socket_tests tests/krpc_socket_test.cc)
+    target_link_libraries(krpc_socket_tests PRIVATE krpc_socket Threads::Threads)
+    add_test(NAME krpc_socket COMMAND krpc_socket_tests)
+    set_tests_properties(krpc_socket PROPERTIES TIMEOUT 20)
 endif()
