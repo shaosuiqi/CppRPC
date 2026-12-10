@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(Threads REQUIRED)
+find_package(Protobuf 3.21 REQUIRED MODULE)
 find_path(GLOG_INCLUDE_DIR glog/logging.h REQUIRED)
 find_library(GLOG_LIBRARY glog REQUIRED)
 
@@ -16,6 +17,11 @@ target_link_libraries(krpc_startup PUBLIC Threads::Threads "${GLOG_LIBRARY}")
 
 add_library(krpc_socket STATIC src/KrpcSocket.cc)
 target_include_directories(krpc_socket PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/include")
+
+protobuf_generate_cpp(KRPC_PROTO_SRCS KRPC_PROTO_HDRS src/Krpcheader.proto)
+add_library(krpc_protocol STATIC src/KrpcProtocol.cc ${KRPC_PROTO_SRCS} ${KRPC_PROTO_HDRS})
+target_include_directories(krpc_protocol PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/include" "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(krpc_protocol PUBLIC protobuf::libprotobuf-lite)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -33,4 +39,9 @@ if(BUILD_TESTING)
     target_link_libraries(krpc_socket_tests PRIVATE krpc_socket Threads::Threads)
     add_test(NAME krpc_socket COMMAND krpc_socket_tests)
     set_tests_properties(krpc_socket PROPERTIES TIMEOUT 20)
+
+    add_executable(krpc_protocol_tests tests/krpc_protocol_test.cc)
+    target_link_libraries(krpc_protocol_tests PRIVATE krpc_protocol)
+    add_test(NAME krpc_protocol COMMAND krpc_protocol_tests)
+    set_tests_properties(krpc_protocol PROPERTIES TIMEOUT 20)
 endif()
