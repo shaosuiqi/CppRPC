@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package krpc_test;
+option cc_generic_services = true;
+
+message EchoRequest {
+    bytes text = 1;
+}
+
+message EchoResponse {
+    bytes text = 1;
+}
+
+service EchoService {
+    rpc Echo(EchoRequest) returns (EchoResponse);
+}

@@ -1,6 +1,6 @@
 # 已审查的发布阶段
 
-Stage: 04
+Stage: 05
 
 保留基础工程、冒烟测试、原版 GPL-3.0 和阶段学习记录。增加基于 Krpc 调整的应用初始化、配置读取和日志生命周期模块，以及对应构建和测试。
 
@@ -9,3 +9,5 @@ Stage: 04
 2026-12-08 增加 Linux TCP Socket 层。沿用 Krpc 的分段发送和 MSG_NOSIGNAL 保护，统一截止时间，保留提前 EOF 前已读取的字节。阶段包含实际回环网络测试。 [TCP Socket 学习笔记](learning/Day03_TCP_Socket.md)
 
 2026-12-10 增加独立 Protobuf 协议编解码。保留 Krpc 字段编号和线格式，将传输头切换为 MessageLite，把长度和字段一致性校验集中到编解码层。阶段包含字节兼容性与分帧测试。 [协议学习笔记](learning/Day04_Protobuf_Protocol.md)
+
+2026-12-14 增加同步 `KrpcChannel` 与生成的 Protobuf Stub。公开阶段可使用固定 IPv4 地址独立工作，保留原版分段发送和协议，补齐响应错误诊断和回环验证。 [客户端学习笔记](learning/Day05_KrpcChannel.md)

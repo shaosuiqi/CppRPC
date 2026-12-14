@@ -1,6 +1,6 @@
 # CppRPC
 
-CppRPC 是基于 Krpc 的 C++20 RPC 学习与二次开发项目。当前发布可构建应用初始化、键值配置、glog 日志、Linux TCP Socket 传输和独立的 Protobuf 帧编解码模块。各阶段通过对应构建和测试后发布。 [阶段范围](docs/STAGE.md)
+CppRPC 是基于 Krpc 的 C++20 RPC 学习与二次开发项目。当前发布可构建应用初始化、键值配置、glog 日志、Linux TCP Socket 传输、Protobuf 帧编解码和同步 RPC 客户端。各阶段通过对应构建和测试后发布。 [阶段范围](docs/STAGE.md)
 
 ## 构建和测试
 
@@ -18,6 +18,17 @@ TCP 层提供非阻塞 IPv4 建连、带截止时间的收发，以及提前 EOF
 
 协议编解码保留 Krpc 的请求总长、协议头长度、Protobuf 头、业务字节的顺序，以及响应长度加消息的格式。构建时用 protoc 生成传输头。测试覆盖逐字节拆分、连续帧、长度不一致及上下限。 [协议学习笔记](docs/learning/Day04_Protobuf_Protocol.md)
 
+## RPC 客户端
+
+链接 CMake 目标 `krpc_channel`，为业务协议生成 Protobuf Stub。将回环或服务端的 IPv4 地址和端口加入配置：
+
+```ini
+rpcserverip=127.0.0.1
+rpcserverport=8000
+```
+
+先调用 `KrpcApplication::Init(argc, argv)`，再创建 `KrpcChannel channel` 并传给业务 Stub。也可以直接用 `KrpcChannel::Endpoint` 指定目标地址。调用是同步的，通过 Protobuf `RpcController` 查询失败。回环测试用生成的 Stub 验证完整收发、截断、超时和报文校验。 [客户端学习笔记](docs/learning/Day05_KrpcChannel.md)
+
 ## 来源与许可证
 
-Krpc 原版来源为维护者提供的 `Krpc-main(1).zip`，SHA-256 为 `c0f0231be1abda3ec869f8c164cfe4e018d56a74552d4bc7a2a02a9ded61d6c6`。保留原版类名与关键接口，初始化、配置、日志生命周期、TCP Socket 和分帧的适配记录在阶段说明。原始 GPL-3.0 许可证随本仓库保留。glog 通过外部依赖安装，适用 BSD-3-Clause。 [许可证](LICENSE) · [glog 上游](https://github.com/google/glog) · [Protobuf BSD-3-Clause 许可证](https://github.com/protocolbuffers/protobuf/blob/v21.12/LICENSE)
+Krpc 原版来源为维护者提供的 `Krpc-main(1).zip`，SHA-256 为 `c0f0231be1abda3ec869f8c164cfe4e018d56a74552d4bc7a2a02a9ded61d6c6`。保留原版类名与关键接口，初始化、配置、日志生命周期、TCP Socket、分帧和客户端的适配记录在阶段说明。原始 GPL-3.0 许可证随本仓库保留。glog 通过外部依赖安装，适用 BSD-3-Clause。 [许可证](LICENSE) · [glog 上游](https://github.com/google/glog) · [Protobuf BSD-3-Clause 许可证](https://github.com/protocolbuffers/protobuf/blob/v21.12/LICENSE)

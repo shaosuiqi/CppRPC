@@ -23,6 +23,9 @@ add_library(krpc_protocol STATIC src/KrpcProtocol.cc ${KRPC_PROTO_SRCS} ${KRPC_P
 target_include_directories(krpc_protocol PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/include" "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(krpc_protocol PUBLIC protobuf::libprotobuf-lite)
 
+add_library(krpc_channel STATIC src/Krpcchannel.cc src/KrpcChannelConfigured.cc)
+target_link_libraries(krpc_channel PUBLIC protobuf::libprotobuf krpc_protocol krpc_socket krpc_startup)
+
 include(CTest)
 if(BUILD_TESTING)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -44,4 +47,10 @@ if(BUILD_TESTING)
     target_link_libraries(krpc_protocol_tests PRIVATE krpc_protocol)
     add_test(NAME krpc_protocol COMMAND krpc_protocol_tests)
     set_tests_properties(krpc_protocol PROPERTIES TIMEOUT 20)
+
+    protobuf_generate_cpp(KRPC_CHANNEL_TEST_SRCS KRPC_CHANNEL_TEST_HDRS tests/channel_echo.proto)
+    add_executable(krpc_channel_tests tests/krpc_channel_test.cc ${KRPC_CHANNEL_TEST_SRCS} ${KRPC_CHANNEL_TEST_HDRS})
+    target_link_libraries(krpc_channel_tests PRIVATE krpc_channel)
+    add_test(NAME krpc_channel COMMAND krpc_channel_tests --configured)
+    set_tests_properties(krpc_channel PROPERTIES TIMEOUT 20)
 endif()
