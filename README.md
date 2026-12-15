@@ -1,6 +1,6 @@
 # CppRPC
 
-CppRPC 是基于 Krpc 的 C++20 RPC 学习与二次开发项目。当前发布可构建应用初始化、键值配置、glog 日志、Linux TCP Socket 传输、Protobuf 帧编解码和同步 RPC 客户端。各阶段通过对应构建和测试后发布。 [阶段范围](docs/STAGE.md)
+CppRPC 是基于 Krpc 的 C++20 RPC 学习与二次开发项目。当前发布可构建应用初始化、键值配置、glog 日志、Linux TCP Socket 传输、Protobuf 帧编解码、同步 RPC 客户端和服务端动态分发。各阶段通过对应构建和测试后发布。 [阶段范围](docs/STAGE.md)
 
 ## 构建和测试
 
@@ -29,6 +29,12 @@ rpcserverport=8000
 
 先调用 `KrpcApplication::Init(argc, argv)`，再创建 `KrpcChannel channel` 并传给业务 Stub。也可以直接用 `KrpcChannel::Endpoint` 指定目标地址。调用是同步的，通过 Protobuf `RpcController` 查询失败。回环测试用生成的 Stub 验证完整收发、截断、超时和报文校验。 [客户端学习笔记](docs/learning/Day05_KrpcChannel.md)
 
+## RPC 服务端
+
+链接 `krpc_provider`，继承 Protobuf 生成的服务类并实现业务方法。启动时通过 `provider.NotifyService(new MyService)` 注册，服务对象交由 `KrpcProvider` 管理。业务方法应在返回前调用一次 `done->Run()`。
+
+调用方负责接受 TCP 连接。每次 `provider.ServeOne(fd, deadline)` 在已连接的套接字上处理一帧，`deadline` 为 `std::chrono::steady_clock` 的绝对时间点。返回 `false` 时由调用方关闭连接。回环测试演示了 `Echo` 与 `Size` 的动态选择及异常处理。 [服务端示例与测试](tests/krpc_provider_test.cc) · [源码学习笔记](docs/learning/Day06_KrpcProvider.md)
+
 ## 来源与许可证
 
-Krpc 原版来源为维护者提供的 `Krpc-main(1).zip`，SHA-256 为 `c0f0231be1abda3ec869f8c164cfe4e018d56a74552d4bc7a2a02a9ded61d6c6`。保留原版类名与关键接口，初始化、配置、日志生命周期、TCP Socket、分帧和客户端的适配记录在阶段说明。原始 GPL-3.0 许可证随本仓库保留。glog 通过外部依赖安装，适用 BSD-3-Clause。 [许可证](LICENSE) · [glog 上游](https://github.com/google/glog) · [Protobuf BSD-3-Clause 许可证](https://github.com/protocolbuffers/protobuf/blob/v21.12/LICENSE)
+Krpc 原版来源为维护者提供的 `Krpc-main(1).zip`，SHA-256 为 `c0f0231be1abda3ec869f8c164cfe4e018d56a74552d4bc7a2a02a9ded61d6c6`。保留原版类名与关键接口，初始化、配置、日志生命周期、TCP Socket、分帧、客户端和服务端的适配记录在阶段说明。原始 GPL-3.0 许可证随本仓库保留。glog 通过外部依赖安装，适用 BSD-3-Clause。 [许可证](LICENSE) · [glog 上游](https://github.com/google/glog) · [Protobuf BSD-3-Clause 许可证](https://github.com/protocolbuffers/protobuf/blob/v21.12/LICENSE)

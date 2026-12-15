@@ -11,6 +11,11 @@ message EchoResponse {
     bytes text = 1;
 }
 
+message SizeResponse {
+    uint64 size = 1;
+}
+
 service EchoService {
     rpc Echo(EchoRequest) returns (EchoResponse);
+    rpc Size(EchoRequest) returns (SizeResponse);
 }
