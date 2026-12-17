@@ -1,10 +1,12 @@
 # CppRPC
 
-CppRPC 是基于 Krpc 的 C++20 RPC 学习与二次开发项目。当前发布可构建应用初始化、键值配置、glog 日志、Linux TCP Socket 传输、Protobuf 帧编解码、同步 RPC 客户端和服务端动态分发。各阶段通过对应构建和测试后发布。 [阶段范围](docs/STAGE.md)
+CppRPC 是基于 Krpc 的 C++20 RPC 学习与二次开发项目。当前发布可构建应用初始化、键值配置、glog 日志、Linux TCP Socket 传输、Protobuf 帧编解码、同步 RPC 客户端、服务端动态分发和 Muduo 主从 Reactor。各阶段通过对应构建和测试后发布。 [阶段范围](docs/STAGE.md)
 
 ## 构建和测试
 
-需要支持 C++20 的编译器、CMake 3.20 以上版本、glog 0.6 以上版本及 Protobuf 3.21 以上版本。启用测试时需要 Python 3。在 Ubuntu 24.04 可通过软件包安装 `build-essential`、`cmake`、`libgoogle-glog-dev`、`libprotobuf-dev`、`protobuf-compiler` 和 `python3`。
+需要支持 C++20 的编译器、CMake 3.20 以上版本、glog 0.6 以上版本及 Protobuf 3.21 以上版本。启用测试时需要 Python 3。在 Ubuntu 24.04 可通过软件包安装 `build-essential`、`cmake`、`libgoogle-glog-dev`、`libprotobuf-dev`、`protobuf-compiler`、`libboost-dev` 和 `python3`。
+
+服务端使用外部 Muduo v2.0.2。安装好 Muduo 头文件、`muduo_net` 和 `muduo_base` 后构建。自定义前缀可在配置命令中加 `-DCMAKE_PREFIX_PATH=/path/to/muduo`。 [Muduo v2.0.2 源码](https://github.com/chenshuo/muduo/releases/tag/v2.0.2) · [Muduo 版权与许可证](docs/MUDUO_LICENSE.md)
 
 ```bash
 cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
@@ -33,7 +35,9 @@ rpcserverport=8000
 
 链接 `krpc_provider`，继承 Protobuf 生成的服务类并实现业务方法。启动时通过 `provider.NotifyService(new MyService)` 注册，服务对象交由 `KrpcProvider` 管理。业务方法应在返回前调用一次 `done->Run()`。
 
-调用方负责接受 TCP 连接。每次 `provider.ServeOne(fd, deadline)` 在已连接的套接字上处理一帧，`deadline` 为 `std::chrono::steady_clock` 的绝对时间点。返回 `false` 时由调用方关闭连接。回环测试演示了 `Echo` 与 `Size` 的动态选择及异常处理。 [服务端示例与测试](tests/krpc_provider_test.cc) · [源码学习笔记](docs/learning/Day06_KrpcProvider.md)
+使用 Muduo 时，先调用 `KrpcApplication::Init(argc, argv)` 读取上面的 IPv4 地址和端口。随后在主循环线程构造 Provider、注册服务并调用 `provider.Run()`。配置项 `rpciothreads` 的默认值为 4，允许范围为 1 到 64。当前阶段在连接所属的 I/O 线程直接调用短小的同步业务方法，阻塞操作会延迟该线程上的其他连接。 [Reactor 学习笔记](docs/learning/Day07_Muduo_Reactor.md) · [并发回环测试](tests/krpc_reactor_test.cc)
+
+自行接受 TCP 连接时，每次 `provider.ServeOne(fd, deadline)` 在已连接的套接字上处理一帧，`deadline` 为 `std::chrono::steady_clock` 的绝对时间点。返回 `false` 时由调用方关闭连接。回环测试演示了 `Echo` 与 `Size` 的动态选择及异常处理。 [服务端示例与测试](tests/krpc_provider_test.cc) · [源码学习笔记](docs/learning/Day06_KrpcProvider.md)
 
 ## 来源与许可证
 
