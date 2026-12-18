@@ -128,17 +128,23 @@ void KrpcProvider::SendRpcResponse(const muduo::net::TcpConnectionPtr& conn, con
 {
     conn->getLoop()->queueInLoop([this, conn, output] {
         conn->getLoop()->assertInLoopThread();
-        if (!conn->connected())
-            return;
         constexpr auto max_output = 2 * krpc_protocol::max_frame_size;
-        if (conn->outputBuffer()->readableBytes() + output.size() > max_output)
+        const bool sendable = conn->connected() && !output.empty() &&
+                              conn->outputBuffer()->readableBytes() + output.size() <= max_output;
+        if (sendable)
+        {
+            conn->send(output);
+            *boost::any_cast<bool>(conn->getMutableContext()) = false;
+        }
+        else if (conn->connected())
         {
             conn->forceClose();
-            return;
         }
-        conn->send(output);
-        *boost::any_cast<bool>(conn->getMutableContext()) = false;
-        if (conn->inputBuffer()->readableBytes() != 0)
+
+        // Release before parsing the next buffered frame, even at limit 1.
+        if (dispatch_ == &KrpcProvider::DispatchWorker)
+            FinishTask();
+        if (sendable && conn->inputBuffer()->readableBytes() != 0)
             OnMessage(conn, conn->inputBuffer(), muduo::Timestamp::now());
     });
 }

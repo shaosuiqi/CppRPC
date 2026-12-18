@@ -1,6 +1,6 @@
 # CppRPC
 
-CppRPC 是基于 Krpc 的 C++20 RPC 学习与二次开发项目。当前发布可构建应用初始化、键值配置、glog 日志、Linux TCP Socket 传输、Protobuf 帧编解码、同步 RPC 客户端、服务端动态分发和 Muduo 主从 Reactor。各阶段通过对应构建和测试后发布。 [阶段范围](docs/STAGE.md)
+CppRPC 是基于 Krpc 的 C++20 RPC 学习与二次开发项目。当前发布可构建应用初始化、键值配置、glog 日志、Linux TCP Socket 传输、Protobuf 帧编解码、同步 RPC 客户端、服务端动态分发、Muduo 主从 Reactor 和独立业务线程池。各阶段通过对应构建和测试后发布。 [阶段范围](docs/STAGE.md)
 
 ## 构建和测试
 
@@ -35,7 +35,25 @@ rpcserverport=8000
 
 链接 `krpc_provider`，继承 Protobuf 生成的服务类并实现业务方法。启动时通过 `provider.NotifyService(new MyService)` 注册，服务对象交由 `KrpcProvider` 管理。业务方法应在返回前调用一次 `done->Run()`。
 
-使用 Muduo 时，先调用 `KrpcApplication::Init(argc, argv)` 读取上面的 IPv4 地址和端口。随后在主循环线程构造 Provider、注册服务并调用 `provider.Run()`。配置项 `rpciothreads` 的默认值为 4，允许范围为 1 到 64。当前阶段在连接所属的 I/O 线程直接调用短小的同步业务方法，阻塞操作会延迟该线程上的其他连接。 [Reactor 学习笔记](docs/learning/Day07_Muduo_Reactor.md) · [并发回环测试](tests/krpc_reactor_test.cc)
+使用 Muduo 时，先调用 `KrpcApplication::Init(argc, argv)` 读取 IPv4 地址、端口及线程配置。随后在主循环线程构造 Provider、注册服务并调用 `provider.Run()`。本阶段的默认入口使用独立业务线程池，也可显式调用 `RunWithWorkers()`。一次运行使用一个 Provider 实例。
+
+| 配置 | 默认值 | 有效范围 | 作用 |
+|---|---|---|---|
+| `rpciothreads` | 4 | 1–64 | 负责 TCP 收发和分帧的 I/O 线程数 |
+| `rpcworkers` | 100 | 1–256 | 调用业务方法的工作线程数 |
+| `rpcmaxoutstanding` | 4096 | 1–65536 | 全局在途请求上限，包含排队、执行和等待 I/O 回调的请求 |
+
+例如在本机学习时可将以下配置追加到地址和端口之后。
+
+```ini
+rpciothreads=1
+rpcworkers=2
+rpcmaxoutstanding=8
+```
+
+不同连接可以并发调用同一服务实例，业务自行保护共享状态。每条连接依次处理请求。超过上限时关闭超额请求所在的连接。客户端应按调用失败处理，重试前先确认业务是否幂等。调用 `Quit()` 后停止接收新业务，等待已接纳的工作完成并由 I/O 循环处理结果。业务方法须能自行返回，退出不保证对端已收到缓冲中的全部字节。 [线程池说明与实测](docs/learning/Day08_Worker_Pool.md) · [并发回环测试](tests/krpc_worker_test.cc)
+
+如需观察同步业务直接占用 I/O 线程的行为，可单独使用 `provider.RunReactor()`。该入口适用于短小的同步方法。 [Reactor 学习笔记](docs/learning/Day07_Muduo_Reactor.md) · [线程归属测试](tests/krpc_reactor_test.cc)
 
 自行接受 TCP 连接时，每次 `provider.ServeOne(fd, deadline)` 在已连接的套接字上处理一帧，`deadline` 为 `std::chrono::steady_clock` 的绝对时间点。返回 `false` 时由调用方关闭连接。回环测试演示了 `Echo` 与 `Size` 的动态选择及异常处理。 [服务端示例与测试](tests/krpc_provider_test.cc) · [源码学习笔记](docs/learning/Day06_KrpcProvider.md)
 

@@ -4,12 +4,14 @@
 
 #include <google/protobuf/service.h>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 
 #include <atomic>
+#include <muduo/base/ThreadPool.h>
 #include <muduo/net/EventLoop.h>
 #include <muduo/net/TcpConnection.h>
 #include <muduo/net/TcpServer.h>
@@ -23,10 +25,13 @@ public:
     // Handle one frame on a borrowed connected socket. Close it on failure.
     bool ServeOne(int fd, krpc_transport::Deadline deadline) const;
 
-    void Run() { RunReactor(); }
+    void Run() { RunWithWorkers(); }
     // Run short, synchronous handlers on the connection's I/O loop.
     void RunReactor();
-    void Quit() { event_loop.quit(); }
+    // Use an independent pool without requiring a registry. One run per provider.
+    void RunWithWorkers();
+    std::size_t OutstandingRequests() const;
+    void Quit();
     void WatchStop(const std::atomic<bool>& stop);
 
 private:
@@ -55,7 +60,17 @@ private:
 
     using Dispatch = void (KrpcProvider::*)(const muduo::net::TcpConnectionPtr&, Target, std::string_view);
     void DispatchDirect(const muduo::net::TcpConnectionPtr& conn, Target target, std::string_view payload);
+    void StartWorkers();
+    bool TryStartTask();
+    void FinishTask();
+    void DispatchWorker(const muduo::net::TcpConnectionPtr& conn, Target target, std::string_view payload);
     Dispatch dispatch_ = &KrpcProvider::DispatchDirect;
 
+    // Destroy the workers before the services they use.
     muduo::net::EventLoop event_loop;
+    mutable std::mutex m_work_mutex;
+    bool m_stopping = false;
+    std::size_t m_outstanding = 0;
+    std::size_t m_queue_limit = 4096;
+    muduo::ThreadPool m_thread_pool;
 };

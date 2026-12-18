@@ -30,7 +30,8 @@ target_link_libraries(krpc_protocol PUBLIC protobuf::libprotobuf-lite)
 add_library(krpc_channel STATIC src/Krpcchannel.cc src/KrpcChannelConfigured.cc)
 target_link_libraries(krpc_channel PUBLIC protobuf::libprotobuf krpc_protocol krpc_socket krpc_startup)
 
-add_library(krpc_provider STATIC src/Krpcprovider.cc src/Krpccontroller.cc src/KrpcProviderMuduo.cc)
+add_library(krpc_provider STATIC src/Krpcprovider.cc src/Krpccontroller.cc src/KrpcProviderMuduo.cc
+            src/KrpcProviderWorkers.cc)
 target_include_directories(krpc_provider SYSTEM PUBLIC "${MUDUO_INCLUDE_DIR}" ${Boost_INCLUDE_DIRS})
 target_link_libraries(krpc_provider PUBLIC protobuf::libprotobuf krpc_protocol krpc_socket krpc_startup
                       "${MUDUO_NET_LIBRARY}" "${MUDUO_BASE_LIBRARY}" Threads::Threads)
@@ -76,4 +77,9 @@ if(BUILD_TESTING)
     target_link_libraries(krpc_reactor_tests PRIVATE krpc_provider krpc_channel krpc_echo_proto)
     add_test(NAME krpc_reactor COMMAND krpc_reactor_tests)
     set_tests_properties(krpc_reactor PROPERTIES TIMEOUT 30)
+
+    add_executable(krpc_worker_tests tests/krpc_worker_test.cc)
+    target_link_libraries(krpc_worker_tests PRIVATE krpc_provider krpc_channel krpc_echo_proto)
+    add_test(NAME krpc_workers COMMAND krpc_worker_tests)
+    set_tests_properties(krpc_workers PROPERTIES TIMEOUT 35)
 endif()
