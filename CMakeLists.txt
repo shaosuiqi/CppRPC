@@ -13,6 +13,8 @@ find_library(MUDUO_BASE_LIBRARY muduo_base REQUIRED)
 find_package(Protobuf 3.21 REQUIRED MODULE)
 find_path(GLOG_INCLUDE_DIR glog/logging.h REQUIRED)
 find_library(GLOG_LIBRARY glog REQUIRED)
+find_path(ZOOKEEPER_INCLUDE_DIR zookeeper/zookeeper.h REQUIRED)
+find_library(ZOOKEEPER_LIBRARY zookeeper_mt REQUIRED)
 
 add_library(krpc_startup STATIC src/Krpcapplication.cc src/Krpcconfig.cc)
 target_include_directories(krpc_startup PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/include")
@@ -27,13 +29,18 @@ add_library(krpc_protocol STATIC src/KrpcProtocol.cc ${KRPC_PROTO_SRCS} ${KRPC_P
 target_include_directories(krpc_protocol PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/include" "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(krpc_protocol PUBLIC protobuf::libprotobuf-lite)
 
+add_library(krpc_discovery STATIC src/zookeeperutil.cc src/ZkServiceDiscovery.cc)
+target_include_directories(krpc_discovery SYSTEM PUBLIC "${ZOOKEEPER_INCLUDE_DIR}")
+target_compile_definitions(krpc_discovery PUBLIC THREADED)
+target_link_libraries(krpc_discovery PUBLIC krpc_startup "${ZOOKEEPER_LIBRARY}" Threads::Threads)
+
 add_library(krpc_channel STATIC src/Krpcchannel.cc src/KrpcChannelConfigured.cc)
-target_link_libraries(krpc_channel PUBLIC protobuf::libprotobuf krpc_protocol krpc_socket krpc_startup)
+target_link_libraries(krpc_channel PUBLIC protobuf::libprotobuf krpc_protocol krpc_socket krpc_startup krpc_discovery)
 
 add_library(krpc_provider STATIC src/Krpcprovider.cc src/Krpccontroller.cc src/KrpcProviderMuduo.cc
-            src/KrpcProviderWorkers.cc)
+            src/KrpcProviderWorkers.cc src/KrpcProviderRuntime.cc)
 target_include_directories(krpc_provider SYSTEM PUBLIC "${MUDUO_INCLUDE_DIR}" ${Boost_INCLUDE_DIRS})
-target_link_libraries(krpc_provider PUBLIC protobuf::libprotobuf krpc_protocol krpc_socket krpc_startup
+target_link_libraries(krpc_provider PUBLIC protobuf::libprotobuf krpc_protocol krpc_socket krpc_startup krpc_discovery
                       "${MUDUO_NET_LIBRARY}" "${MUDUO_BASE_LIBRARY}" Threads::Threads)
 
 include(CTest)
@@ -82,4 +89,10 @@ if(BUILD_TESTING)
     target_link_libraries(krpc_worker_tests PRIVATE krpc_provider krpc_channel krpc_echo_proto)
     add_test(NAME krpc_workers COMMAND krpc_worker_tests)
     set_tests_properties(krpc_workers PROPERTIES TIMEOUT 35)
+
+    add_executable(krpc_zk_tests tests/krpc_zk_test.cc)
+    target_link_libraries(krpc_zk_tests PRIVATE krpc_provider krpc_channel krpc_echo_proto)
+    add_test(NAME krpc_registry COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/registry_test.py"
+             $<TARGET_FILE:krpc_zk_tests>)
+    set_tests_properties(krpc_registry PROPERTIES TIMEOUT 100)
 endif()

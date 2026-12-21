@@ -1,6 +1,6 @@
 # 已审查的发布阶段
 
-Stage: 08
+Stage: 09
 
 保留基础工程、冒烟测试、原版 GPL-3.0 和阶段学习记录。增加基于 Krpc 调整的应用初始化、配置读取和日志生命周期模块，以及对应构建和测试。
 
@@ -17,3 +17,5 @@ Stage: 08
 2026-12-17 增加 Muduo 主从 Reactor 网络入口。沿用 Krpc 的连接回调、消息回调和默认 4 个 I/O 线程，验证线程归属、连续帧顺序、半帧等待和异常关闭。Muduo 与 Boost 作为外部依赖。 [Reactor 学习笔记](learning/Day07_Muduo_Reactor.md) · [Muduo 许可证](MUDUO_LICENSE.md) · [Boost 许可证](https://www.boost.org/LICENSE_1_0.txt)
 
 2026-12-18 增加独立业务线程池。沿用 Krpc 的 Muduo ThreadPool、默认 100 个工作线程与 4096 的容量配置。将容量检查与预留放在同一临界区，统一限制在途请求。新增慢业务隔离、过载保护、异常恢复和退出排空测试。阶段工程使用固定监听地址，保留显式 Reactor 入口。 [业务线程池学习笔记](learning/Day08_Worker_Pool.md) · [测试代码](../tests/krpc_worker_test.cc)
+
+2026-12-21 增加 ZooKeeper 服务注册与发现。复用 Krpc 的临时节点、每实例会话线程、一次性 Watcher 和独立刷新线程，修复重连事件合并、失败查询重试及注册确认的会话竞争。新增真实 ZooKeeper 测试覆盖节点变化、短断线、所有权冲突、ACL 失败恢复和会话过期。 [ZooKeeper 学习笔记](learning/Day09_ZooKeeper_Discovery.md) · [依赖许可](ZOOKEEPER_LICENSE.md)

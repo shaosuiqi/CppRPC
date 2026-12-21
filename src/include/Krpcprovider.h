@@ -25,7 +25,7 @@ public:
     // Handle one frame on a borrowed connected socket. Close it on failure.
     bool ServeOne(int fd, krpc_transport::Deadline deadline) const;
 
-    void Run() { RunWithWorkers(); }
+    void Run();
     // Run short, synchronous handlers on the connection's I/O loop.
     void RunReactor();
     // Use an independent pool without requiring a registry. One run per provider.
