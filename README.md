@@ -1,6 +1,6 @@
 # CppRPC
 
-CppRPC 是基于 Krpc 的 C++20 RPC 学习与二次开发项目。当前发布可构建应用初始化、键值配置、glog 日志、Linux TCP Socket 传输、Protobuf 帧编解码、同步 RPC 客户端、服务端动态分发、Muduo 主从 Reactor、独立业务线程池和 ZooKeeper 服务注册与发现。各阶段通过对应构建和测试后发布。 [阶段范围](docs/STAGE.md) · [GPL-3.0](LICENSE) · [来源与许可证](docs/STAGE.md#来源与许可证)
+CppRPC 是一个 C++20 RPC 框架，支持客户端与服务端的远程过程调用。当前发布可构建应用初始化、键值配置、glog 日志、Linux TCP Socket 传输、Protobuf 帧编解码、同步 RPC 客户端、服务端动态分发、Muduo 主从 Reactor、独立业务线程池和 ZooKeeper 服务注册与发现。各阶段通过对应构建和测试后发布。 [阶段范围](docs/STAGE.md) · [GPL-3.0](LICENSE)
 
 ## 构建和测试
 
