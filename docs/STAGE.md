@@ -19,3 +19,7 @@ Stage: 09
 2026-12-18 增加独立业务线程池。沿用 Krpc 的 Muduo ThreadPool、默认 100 个工作线程与 4096 的容量配置。将容量检查与预留放在同一临界区，统一限制在途请求。新增慢业务隔离、过载保护、异常恢复和退出排空测试。阶段工程使用固定监听地址，保留显式 Reactor 入口。 [业务线程池学习笔记](learning/Day08_Worker_Pool.md) · [测试代码](../tests/krpc_worker_test.cc)
 
 2026-12-21 增加 ZooKeeper 服务注册与发现。复用 Krpc 的临时节点、每实例会话线程、一次性 Watcher 和独立刷新线程，修复重连事件合并、失败查询重试及注册确认的会话竞争。新增真实 ZooKeeper 测试覆盖节点变化、短断线、所有权冲突、ACL 失败恢复和会话过期。 [ZooKeeper 学习笔记](learning/Day09_ZooKeeper_Discovery.md) · [依赖许可](ZOOKEEPER_LICENSE.md)
+
+## 来源与许可证
+
+Krpc 原版来源为维护者提供的 `Krpc-main(1).zip`，SHA-256 为 `c0f0231be1abda3ec869f8c164cfe4e018d56a74552d4bc7a2a02a9ded61d6c6`。保留原版类名与关键接口，初始化、配置、日志生命周期、TCP Socket、分帧、客户端和服务端的适配记录在阶段说明。原始 GPL-3.0 许可证随本仓库保留。glog 通过外部依赖安装，适用 BSD-3-Clause。 [许可证](../LICENSE) · [glog 上游](https://github.com/google/glog) · [Protobuf BSD-3-Clause 许可证](https://github.com/protocolbuffers/protobuf/blob/v21.12/LICENSE)

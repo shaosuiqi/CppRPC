@@ -1,6 +1,6 @@
 # CppRPC
 
-CppRPC 是基于 Krpc 的 C++20 RPC 学习与二次开发项目。当前发布可构建应用初始化、键值配置、glog 日志、Linux TCP Socket 传输、Protobuf 帧编解码、同步 RPC 客户端、服务端动态分发、Muduo 主从 Reactor、独立业务线程池和 ZooKeeper 服务注册与发现。各阶段通过对应构建和测试后发布。 [阶段范围](docs/STAGE.md)
+CppRPC 是基于 Krpc 的 C++20 RPC 学习与二次开发项目。当前发布可构建应用初始化、键值配置、glog 日志、Linux TCP Socket 传输、Protobuf 帧编解码、同步 RPC 客户端、服务端动态分发、Muduo 主从 Reactor、独立业务线程池和 ZooKeeper 服务注册与发现。各阶段通过对应构建和测试后发布。 [阶段范围](docs/STAGE.md) · [GPL-3.0](LICENSE) · [来源与许可证](docs/STAGE.md#来源与许可证)
 
 ## 构建和测试
 
@@ -71,7 +71,3 @@ zookeeperport=2181
 服务端调用 `provider.Run()`，在 `/<服务名>` 创建持久父节点，在 `/<服务名>/<IPv4:port>` 注册临时节点。节点数据是与路径一致的端点字符串。客户端默认 `KrpcChannel` 从注册列表选择有效端点并完成同步 RPC。当前阶段按请求键对节点数量取模，仍使用每次调用独立连接。仅配置本机地址与端口时继续使用固定地址。显式端点构造函数及 `RunWithWorkers()` 可用于不接入注册发现的测试。
 
 `ZkClient` 管理会话和注册重试，`ZkServiceDiscovery` 通过一次性 Watcher 和刷新线程维护节点列表。成功查询到空列表与暂时查询失败有不同处理。断线期间可能使用上次成功读取的列表，RPC 错误仍由控制器报告。会话过期后重新连接、重新注册并重拉监听。业务环境应按需要配置会话参数、ACL 与认证，当前默认开放 ACL 仅用于本机学习和测试。 [源码笔记](docs/learning/Day09_ZooKeeper_Discovery.md) · [真实故障测试](tests/registry_test.py)
-
-## 来源与许可证
-
-Krpc 原版来源为维护者提供的 `Krpc-main(1).zip`，SHA-256 为 `c0f0231be1abda3ec869f8c164cfe4e018d56a74552d4bc7a2a02a9ded61d6c6`。保留原版类名与关键接口，初始化、配置、日志生命周期、TCP Socket、分帧、客户端和服务端的适配记录在阶段说明。原始 GPL-3.0 许可证随本仓库保留。glog 通过外部依赖安装，适用 BSD-3-Clause。 [许可证](LICENSE) · [glog 上游](https://github.com/google/glog) · [Protobuf BSD-3-Clause 许可证](https://github.com/protocolbuffers/protobuf/blob/v21.12/LICENSE)
